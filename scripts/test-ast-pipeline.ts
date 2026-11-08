@@ -165,7 +165,10 @@ async function runPipelineTests() {
     // Verify Concept Graph with active note
     assert.ok(post.graph, "Concept graph must be assembled");
     assert.ok(post.graph.nodes.some((n) => n.type === "current"), "Graph must have active root node");
-    assert.ok(post.graph.nodes.some((n) => n.type === "domain"), "Graph must have domain metadata node");
+    assert.ok(
+        post.graph.nodes.some((n) => n.type === "post" && n.slug === "evading-ebpf-based-edrs"),
+        "Graph must connect co-citing post node"
+    );
     console.log(`✓ PASS: Citation graph assembled with ${post.graph.nodes.length} nodes, ${post.graph.links.length} links`);
 
     // Verify Mutual Circular BFS Citation Graph
@@ -200,13 +203,14 @@ async function runPipelineTests() {
     };
     const circularGraph = buildConceptGraph(noteA, [noteA, noteB]);
     assert.strictEqual(circularGraph.nodes.length, 2, "Graph must contain both interconnected notes");
+    assert.strictEqual(circularGraph.links.length, 1, "Mutual citations must deduplicate into a single undirected link");
     assert.ok(
-        circularGraph.links.some((l) => l.source === "kernel-mm" && l.target === "page-tables"),
-        "Graph must contain forward mention link"
-    );
-    assert.ok(
-        circularGraph.links.some((l) => l.source === "page-tables" && l.target === "kernel-mm"),
-        "Graph must contain backlink mention"
+        circularGraph.links.some(
+            (l) =>
+                (l.source === "kernel-mm" && l.target === "page-tables") ||
+                (l.source === "page-tables" && l.target === "kernel-mm")
+        ),
+        "Graph must contain deduplicated mention link"
     );
     console.log("✓ PASS: Circular mutual citation graph resolved cleanly without loops");
 
