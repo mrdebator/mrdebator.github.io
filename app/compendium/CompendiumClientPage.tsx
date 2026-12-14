@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { CompendiumPostMeta } from "@/lib/compendium";
 import { DomainMeta } from "@/lib/domains";
 import { Calendar, Clock, ArrowRight, BookOpen, Layers, Search, X } from "lucide-react";
@@ -17,17 +17,21 @@ export default function CompendiumClientPage({
     domainsWithCounts,
 }: CompendiumClientPageProps) {
     const router = useRouter();
-    const searchParams = useSearchParams();
     const pathname = usePathname();
 
-    const domainParam = searchParams.get("domain");
-    const [selectedDomain, setSelectedDomain] = useState<string | null>(domainParam);
+    const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        setSelectedDomain(domainParam);
-    }, [domainParam]);
+        const syncFromLocation = () => {
+            const params = new URLSearchParams(window.location.search);
+            setSelectedDomain(params.get("domain"));
+        };
+        syncFromLocation();
+        window.addEventListener("popstate", syncFromLocation);
+        return () => window.removeEventListener("popstate", syncFromLocation);
+    }, []);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -48,7 +52,7 @@ export default function CompendiumClientPage({
 
     const handleSelectDomain = (slug: string | null) => {
         setSelectedDomain(slug);
-        const params = new URLSearchParams(searchParams.toString());
+        const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
         if (slug) {
             params.set("domain", slug);
         } else {

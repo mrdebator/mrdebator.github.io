@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps) {
             description: post.excerpt,
             type: "article",
             publishedTime: post.created,
-            authors: ["Ansh"],
+            authors: ["Ansh Chandnani"],
         },
     };
 
@@ -75,12 +75,12 @@ export default async function CompendiumArticlePage({ params }: PageProps) {
               datePublished: post.created,
               author: {
                   "@type": "Person",
-                  name: "Ansh",
+                  name: "Ansh Chandnani",
                   url: "https://anshc.me",
               },
               publisher: {
                   "@type": "Person",
-                  name: "Ansh",
+                  name: "Ansh Chandnani",
               },
               about: post.domains.map((d) => d.name),
           };
@@ -92,7 +92,7 @@ export default async function CompendiumArticlePage({ params }: PageProps) {
                 {jsonLd && (
                     <script
                         type="application/ld+json"
-                        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
                     />
                 )}
 

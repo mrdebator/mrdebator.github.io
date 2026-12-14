@@ -11,7 +11,7 @@ Today, a friend raised the fact that he had to re-enable Secure Boot on his PC t
 
 Firstly, why does an [[Anticheat Software]] care about Secure Boot?
 
-Anticheat software requires Secure Boot because it guarantees a trusted, tamper-proof system environment _before_ the game and its anti-cheat even start. The most powerful cheats run as [[Linux Kernel]]-mode drivers or with [[Direct Memory Access (DMA)]], giving them "God Mode" access to hide from and block anti-cheat programs. Secure Boot acts as a bouncer during startup, verifying that only signed, legitimate software (like the Windows kernel and official drivers) can load. This allows Windows to enable its own kernel protections (like Memory Integrity), effectively blocking malicious cheat drivers from loading first and ensuring the anti-cheat software is running on a clean, secure foundation.
+Anticheat software requires Secure Boot because it guarantees a trusted, tamper-proof system environment _before_ the game and its anti-cheat even start. The most powerful cheats run as [[Windows]] kernel-mode drivers or with [[Direct Memory Access (DMA)]], giving them "God Mode" access to hide from and block anti-cheat programs. Secure Boot acts as a bouncer during startup, verifying that only signed, legitimate software (like the Windows kernel and official drivers) can load. This allows Windows to enable its own kernel protections (like Memory Integrity), effectively blocking malicious cheat drivers from loading first and ensuring the anti-cheat software is running on a clean, secure foundation.
 
 Secondly, why would an emulator ask you to disable Secure Boot?
 
@@ -65,7 +65,7 @@ However, to achieve high performance, many emulators use special (and sometimes 
 - Access hardware in ways that Memory Integrity deems unsafe (like for direct [[Graphical Processing Unit (GPU)]] or network card access).
 - Modify system tables or inject code to manage the guest OS ([[Android]]).
 
-**Memory Integrity sees this behavior as a threat** - it looks just like what a kernel-mode [[Rootkits]] would do - and blocks it. The emulator crashes or refuses to start.
+**Memory Integrity sees this behavior as a threat** - it looks just like what kernel-mode [[Rootkits]] do - and blocks it. The emulator crashes or refuses to start.
 
 **Therefore, to run the emulator, you must disable Memory Integrity.**
 

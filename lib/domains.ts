@@ -1,6 +1,5 @@
 /**
  * Standard Domain Taxonomy for The Compendium.
- * Source of truth: SecondBrainVault/Tech/Domains.md
  */
 
 export interface DomainMeta {
@@ -75,7 +74,7 @@ export const COMPENDIUM_DOMAINS: DomainMeta[] = [
         id: "mobile",
         name: "Mobile Platforms",
         slug: "mobile-platforms",
-        description: "Android/iOS security models, mobile kernelsandboxing, IPC mechanisms, and baseband/hardware architecture.",
+        description: "Android/iOS security models, mobile kernel sandboxing, IPC mechanisms, and baseband/hardware architecture.",
     },
     {
         id: "ai-ml",

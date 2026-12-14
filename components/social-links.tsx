@@ -32,18 +32,21 @@ export default function SocialLinks() {
 
     return (
         <div className="flex justify-center items-center gap-10">
-            {socialLinks.map((link) => (
-                <Link
-                    key={link.name}
-                    href={link.href}
-                    target={link.href.includes("http") ? "_blank" : "_self"}
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground transition-colors hover:text-primary"
-                >
-                    <link.icon className="h-12 w-12" />
-                    <span className="sr-only">{link.name}</span>
-                </Link>
-            ))}
+            {socialLinks.map((link) => {
+                const isExternal = link.href.startsWith("http");
+                return (
+                    <Link
+                        key={link.name}
+                        href={link.href}
+                        target={isExternal ? "_blank" : undefined}
+                        rel={isExternal ? "me noopener noreferrer" : undefined}
+                        className="text-muted-foreground transition-colors hover:text-primary"
+                    >
+                        <link.icon className="h-12 w-12" />
+                        <span className="sr-only">{link.name}</span>
+                    </Link>
+                );
+            })}
         </div>
     );
 }

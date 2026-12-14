@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import SectionHeading from "@/components/section-heading";
 import { getAllPostsMeta } from "@/lib/compendium";
 import { COMPENDIUM_DOMAINS } from "@/lib/domains";
@@ -9,23 +8,6 @@ export const metadata = {
     title: "Compendium",
     description: "A curation of rabbit holes, intellectual omnivory, and breaking things to see how they work.",
 };
-
-function CompendiumSkeleton() {
-    return (
-        <div className="space-y-10 animate-pulse">
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-                <div className="h-8 w-28 rounded-full bg-slate-800/80" />
-                <div className="h-8 w-36 rounded-full bg-slate-800/80" />
-                <div className="h-8 w-32 rounded-full bg-slate-800/80" />
-            </div>
-            <div className="h-10 w-full rounded-xl bg-slate-800/50" />
-            <div className="space-y-6">
-                <div className="h-36 rounded-xl bg-slate-900/40 border border-slate-800/80" />
-                <div className="h-36 rounded-xl bg-slate-900/40 border border-slate-800/80" />
-            </div>
-        </div>
-    );
-}
 
 export default function CompendiumPage() {
     const posts = getAllPostsMeta()
@@ -47,9 +29,7 @@ export default function CompendiumPage() {
                         subtitle="A curation of rabbit holes, intellectual omnivory, and breaking things to see how they work."
                     />
                 </div>
-                <Suspense fallback={<CompendiumSkeleton />}>
-                    <CompendiumClientPage initialPosts={posts} domainsWithCounts={domainsWithCounts} />
-                </Suspense>
+                <CompendiumClientPage initialPosts={posts} domainsWithCounts={domainsWithCounts} />
             </div>
         </main>
     );

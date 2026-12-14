@@ -90,7 +90,6 @@ const involvementsData = [
         title: "Summa Cum Laude",
         organization: "Drexel University, 2023",
         icon: GraduationCap,
-        link: "/involvements/CeD-degree.pdf",
     },
     {
         category: "Competitive & Academic Honors",
@@ -118,14 +117,12 @@ const involvementsData = [
         title: "Regional Winners",
         organization: "Collegiate Penetration Testing Competition 2021",
         icon: Trophy,
-        link: "#",
     },
     {
         category: "Competitive & Academic Honors",
         title: "4th Place (out of 113 teams)",
         organization: "CyberSEED CTF 2021",
         icon: Trophy,
-        link: "#",
     },
 ];
 
@@ -175,35 +172,45 @@ export default function InvolvementsPage() {
                                             );
                                         }
                                         if (category.name === "Research & Speaking Engagements") {
-                                            return (
-                                                <a key={item.title} href={item.link || "#"} target="_blank" rel="noopener noreferrer">
-                                                    <Card className="bg-card/50 backdrop-blur-sm overflow-hidden h-full group transition-all hover:shadow-xl hover:-translate-y-1">
-                                                        <div className="relative aspect-video overflow-hidden">
-                                                            <NextImage src={item.imageUrl!} alt={`Thumbnail for ${item.title}`} fill className="object-cover transition-transform duration-300 group-hover:scale-105" />
-                                                        </div>
-                                                        <CardHeader>
-                                                            <CardTitle className="text-xl">{item.title}</CardTitle>
-                                                            <p className="text-lg text-foreground">{item.organization}</p>
-                                                        </CardHeader>
-                                                    </Card>
+                                            const card = (
+                                                <Card className="bg-card/50 backdrop-blur-sm overflow-hidden h-full group transition-all hover:shadow-xl hover:-translate-y-1">
+                                                    <div className="relative aspect-video overflow-hidden">
+                                                        <NextImage src={item.imageUrl!} alt={`Thumbnail for ${item.title}`} fill className="object-cover transition-transform duration-300 group-hover:scale-105" />
+                                                    </div>
+                                                    <CardHeader>
+                                                        <CardTitle className="text-xl">{item.title}</CardTitle>
+                                                        <p className="text-lg text-foreground">{item.organization}</p>
+                                                    </CardHeader>
+                                                </Card>
+                                            );
+                                            return item.link ? (
+                                                <a key={item.title} href={item.link} target="_blank" rel="noopener noreferrer">
+                                                    {card}
                                                 </a>
+                                            ) : (
+                                                <div key={item.title}>{card}</div>
                                             );
                                         }
                                         if (category.name === "Competitive & Academic Honors") {
                                             if (!item.icon) return null;
                                             const Icon = item.icon;
-                                            return (
-                                                <a key={item.title} href={item.link || "#"} target="_blank" rel="noopener noreferrer">
-                                                    <Card className="bg-card/50 backdrop-blur-sm h-full group transition-all hover:shadow-xl hover:-translate-y-1">
-                                                        <CardHeader className="flex flex-row items-center gap-4">
-                                                            <Icon className="h-8 w-8 text-amber-400 flex-shrink-0" />
-                                                            <div>
-                                                                <CardTitle className="text-xl">{item.title}</CardTitle>
-                                                                <CardDescription className="text-lg">{item.organization}</CardDescription>
-                                                            </div>
-                                                        </CardHeader>
-                                                    </Card>
+                                            const card = (
+                                                <Card className={`bg-card/50 backdrop-blur-sm h-full ${item.link ? "group transition-all hover:shadow-xl hover:-translate-y-1" : ""}`}>
+                                                    <CardHeader className="flex flex-row items-center gap-4">
+                                                        <Icon className="h-8 w-8 text-amber-400 flex-shrink-0" />
+                                                        <div>
+                                                            <CardTitle className="text-xl">{item.title}</CardTitle>
+                                                            <CardDescription className="text-lg">{item.organization}</CardDescription>
+                                                        </div>
+                                                    </CardHeader>
+                                                </Card>
+                                            );
+                                            return item.link ? (
+                                                <a key={item.title} href={item.link} target="_blank" rel="noopener noreferrer">
+                                                    {card}
                                                 </a>
+                                            ) : (
+                                                <div key={item.title}>{card}</div>
                                             );
                                         }
                                         return null;

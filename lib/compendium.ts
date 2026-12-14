@@ -975,7 +975,7 @@ export async function getPostBySlug(slug: string): Promise<CompendiumPost | null
         })
         .use(remarkPruneReferences)
         .use(remarkCallouts)
-        .use(remarkRehype, { allowDangerousHtml: true })
+        .use(remarkRehype)
         .use(rehypeSlug)
         .use(rehypeExtractToc, toc)
         .use(rehypeKatex)
@@ -997,7 +997,7 @@ export async function getPostBySlug(slug: string): Promise<CompendiumPost | null
             ],
         })
         .use(rehypeWrapCodeBlocks)
-        .use(rehypeStringify, { allowDangerousHtml: true });
+        .use(rehypeStringify);
 
     const htmlResult = await processor.process(rawMarkdown);
     const contentHtml = String(htmlResult);

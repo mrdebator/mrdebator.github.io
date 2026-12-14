@@ -41,7 +41,7 @@ export default function Footer() {
                             key={link.name}
                             href={link.href}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="me noopener noreferrer"
                             className="text-muted-foreground transition-colors hover:text-primary"
                         >
                             <link.icon className="h-5 w-5" />

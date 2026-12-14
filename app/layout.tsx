@@ -22,13 +22,28 @@ export default function RootLayout({
 }: {
     children: React.ReactNode
 }) {
+    const scriptSrc =
+        process.env.NODE_ENV === "development"
+            ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+            : "script-src 'self' 'unsafe-inline'"
+
+    const cspContent = [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "upgrade-insecure-requests",
+    ].join("; ") + ";"
+
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
-                <meta
-                    httpEquiv="Content-Security-Policy"
-                    content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';"
-                />
+                <meta httpEquiv="Content-Security-Policy" content={cspContent} />
             </head>
             <body className={inter.className}>
                 <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>

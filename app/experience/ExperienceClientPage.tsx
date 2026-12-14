@@ -30,7 +30,7 @@ const experienceData = [
                 description: [
                     "Authored a comprehensive knowledge base on Google's corporate and production environments by synthesizing Open Source Intelligence (OSINT), enhancing the realism of red team operations.",
                     "Developed an automated OSINT pipeline and query-capable knowledge graph to analyze 1.4M+ systems, enabling rapid identification of high-value targets and potential foothold vectors into Google's production environment.",
-                    "Identified insider risks to critical production infrastructure through a specialized penetration test, leading to a broader intiative for stronger credential hygiene.",
+                    "Identified insider risks to critical production infrastructure through a specialized penetration test, leading to a broader initiative for stronger credential hygiene.",
                 ],
             },
             {
@@ -54,7 +54,7 @@ const experienceData = [
                 period: "September 2020 - March 2021",
                 description: [
                     "Automated firewall rule lookups by architecting a Python-based tool with custom APIs, significantly increasing operational efficiency for network security teams.",
-                    "Managed and configured firewall rules across across a global network of offices and high-frequency trading exchanges, ensuring secure and compliant network access for critical services.",
+                    "Managed and configured firewall rules across a global network of offices and high-frequency trading exchanges, ensuring secure and compliant network access for critical services.",
                     "Contributed to automation projects for firewall health monitoring and status alerting, directly supporting operational uptime of network infrastructure during trading hours.",
                 ],
             },
@@ -96,7 +96,7 @@ const experienceData = [
 ];
 
 export const metadata = {
-    title: "Work Experience - Your Name Portfolio",
+    title: "Work Experience",
     description: "My professional journey and the roles that have shaped my career.",
 };
 

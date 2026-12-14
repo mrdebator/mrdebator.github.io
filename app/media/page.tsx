@@ -48,7 +48,7 @@ const mediaData = [
         title: "Learning From the Best of the Best",
         platform: "Manuel Meinen, Cybersecurity Analyst at Die Mobiliar",
         description: "A fellow cybersecurity analyst's reflection on our inspiring conversation, detailing his key takeaways on the future of AI in cybersecurity.",
-        link: "https://www.linkedin.com/posts/manuel-meinen_my-blog-post-of-week-3-is-out-many-thanks-activity-7368366749219442689-pEMr?utm_source=share&utm_medium=member_desktop&rcm=ACoAACPL5p4BxRYQ_MPXT2Nrj13rZYWZkkr-pqo",
+        link: "https://www.linkedin.com/posts/manuel-meinen_my-blog-post-of-week-3-is-out-many-thanks-activity-7368366749219442689-pEMr",
         imageUrl: "/media/manuels-blog.jpeg",
     },
     {
@@ -65,7 +65,7 @@ const mediaData = [
         title: "FAANG Intern Panel",
         platform: "Society of Asian Scientists and Engineers (SASE)",
         description: "Shared my internship experiences and advice with students as part of a panel with peers from top tech companies organized by the Society of Asian Scientists and Engineers (SASE). A full recording of the panel is available upon request.",
-        link: "https://www.linkedin.com/posts/anshchandnani_intern-university-tech-activity-6996823618592591872-bE_b?utm_source=share&utm_medium=member_desktop&rcm=ACoAACPL5p4BxRYQ_MPXT2Nrj13rZYWZkkr-pqo",
+        link: "https://www.linkedin.com/posts/anshchandnani_intern-university-tech-activity-6996823618592591872-bE_b",
         imageUrl: "/media/sase.jpeg",
     },
     {
@@ -73,7 +73,7 @@ const mediaData = [
         title: "Cracking the Security Engineering Interview",
         platform: "Exponent (YouTube Collaboration)",
         description: "Invited by Exponent to demonstrate Security Engineering Interview, answering the question, 'How does the internet work?'.",
-        link: "https://youtu.be/GM9yGj5tdHc?si=9AG41lYFI2GSSWPl",
+        link: "https://youtu.be/GM9yGj5tdHc",
         imageUrl: "/media/exponent.jpg",
     },
     // Category: Content Creation & Online Presence
@@ -82,7 +82,7 @@ const mediaData = [
         title: "Day in the Life of a Google Cybersecurity Intern",
         platform: "YouTube",
         description: "I thought I'd hop on the trend and show you what a day in the life of a Google Security Engineering Intern looks like.",
-        link: "https://youtu.be/j8F03zorZgk?si=XrSS96NWzpmBrrhH",
+        link: "https://youtu.be/j8F03zorZgk",
         imageUrl: "/media/day-in-the-life.jpg",
     },
     {
@@ -90,7 +90,7 @@ const mediaData = [
         title: "My First Internship Experience",
         platform: "LinkedIn",
         description: "A post I made reflecting on my first co-op experience garnered some attention.",
-        link: "https://www.linkedin.com/posts/anshchandnani_security-team-engineering-activity-6782391235421188096-dBd5?utm_source=share&utm_medium=member_desktop&rcm=ACoAACPL5p4BxRYQ_MPXT2Nrj13rZYWZkkr-pqo",
+        link: "https://www.linkedin.com/posts/anshchandnani_security-team-engineering-activity-6782391235421188096-dBd5",
         imageUrl: "/media/sig.jpeg",
     },
 ];
