@@ -1,44 +1,56 @@
-import React from 'react';
-import Link from 'next/link';
+import React from "react"
+import InlineLink from "@/components/inline-link"
 
-// This component takes a string as a prop
-export default function TextWithLinks({ text }: { text: string }) {
-    // A regular expression to find all instances of [text](url)
-    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+interface TextWithLinksProps {
+    text: string
+    showArrow?: boolean
+}
 
-    const parts = [];
-    let lastIndex = 0;
-    let match;
+export default function TextWithLinks({
+    text,
+    showArrow = true,
+}: TextWithLinksProps) {
+    // Matches [text](url) and optional [text](url "no-arrow") to suppress the arrow per link
+    const linkRegex = /\[([^\]]+)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g
 
-    // Loop through all matches of the regex in the text
+    const parts: React.ReactNode[] = []
+    let lastIndex = 0
+    let match: RegExpExecArray | null
+
     while ((match = linkRegex.exec(text)) !== null) {
-        const [fullMatch, linkText, url] = match;
-        const matchIndex = match.index;
+        const [fullMatch, linkText, url, titleAttr] = match
+        const matchIndex = match.index
 
-        // Add the plain text that came before the link
         if (matchIndex > lastIndex) {
-            parts.push(text.substring(lastIndex, matchIndex));
+            parts.push(text.substring(lastIndex, matchIndex))
         }
 
-        // Add the Link component for the matched link if URL protocol is safe
-        const isSafeUrl = url.startsWith('/') || url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:');
+        const isSafeUrl =
+            url.startsWith("/") ||
+            url.startsWith("https://") ||
+            url.startsWith("http://") ||
+            url.startsWith("mailto:")
+
         if (isSafeUrl) {
             parts.push(
-                <Link key={matchIndex} href={url} className="text-emerald-400 hover:text-emerald-300 hover:underline transition-colors">
+                <InlineLink
+                    key={matchIndex}
+                    href={url}
+                    showArrow={showArrow && titleAttr !== "no-arrow"}
+                >
                     {linkText}
-                </Link>
-            );
+                </InlineLink>
+            )
         } else {
-            parts.push(linkText);
+            parts.push(linkText)
         }
 
-        lastIndex = matchIndex + fullMatch.length;
+        lastIndex = matchIndex + fullMatch.length
     }
 
-    // Add any remaining plain text after the last link
     if (lastIndex < text.length) {
-        parts.push(text.substring(lastIndex));
+        parts.push(text.substring(lastIndex))
     }
 
-    return <>{parts}</>;
+    return <>{parts}</>
 }

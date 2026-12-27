@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 @layer base {
-
     /* Dark theme is the default and only theme */
     :root,
     .dark,
@@ -29,19 +28,30 @@
         --ring: 212.7 26.8% 83.9%;
         --radius: 0.5rem;
     }
-}
 
-@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
     body {
-        @apply min-h-screen bg-slate-950 text-foreground;
-        /* Set the darkest color as the base */
-        background-image: radial-gradient(ellipse at center top, theme('colors.slate.800'), theme('colors.slate.950') 35%);
+        @apply min-h-screen bg-slate-950 text-foreground font-sans antialiased;
+        background-image: radial-gradient(
+            ellipse at center top,
+            rgba(30, 41, 59, 0.55),
+            #020617 38%
+        );
+    }
+
+    code,
+    pre,
+    kbd {
+        @apply font-mono;
     }
 }
 
 @layer components {
     .callout {
-        @apply my-6 rounded-xl border p-4 text-sm font-sans backdrop-blur-sm bg-slate-900/40 border-slate-800;
+        @apply my-6 rounded-xl border p-4 text-base font-sans bg-slate-900/60 border-slate-800;
     }
     .callout-header {
         @apply flex items-center gap-2 font-semibold mb-2;
@@ -61,10 +71,12 @@
     .callout-tip .callout-title {
         @apply text-emerald-400;
     }
-    .callout-warning, .callout-caution {
+    .callout-warning,
+    .callout-caution {
         @apply border-amber-800/60 bg-amber-950/30 text-slate-200;
     }
-    .callout-warning .callout-title, .callout-caution .callout-title {
+    .callout-warning .callout-title,
+    .callout-caution .callout-title {
         @apply text-amber-400;
     }
     .callout-important {
@@ -73,8 +85,85 @@
     .callout-important .callout-title {
         @apply text-purple-400;
     }
+}
 
-    .code-block-wrapper pre {
-        background-color: transparent !important;
+/* Shiki / Compendium code block readability */
+.code-block-body pre {
+    background-color: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Compendium inline hyperlinks: emerald text + top-right ArrowUpRight matching InlineLink */
+.compendium-content a {
+    @apply text-emerald-400 no-underline transition-colors;
+    font-weight: inherit;
+}
+
+.compendium-content a:hover {
+    @apply text-emerald-300 no-underline;
+}
+
+.compendium-content a:not([data-code-link]):hover .compendium-link-label {
+    @apply underline underline-offset-4;
+}
+
+.compendium-content a[data-code-link] code {
+    @apply transition-colors;
+}
+
+.compendium-content a[data-code-link]:hover code {
+    @apply text-emerald-200 border-emerald-500/60;
+}
+
+.compendium-content a:not([data-no-arrow]):not([data-footnote-ref]):not([data-footnote-backref])::after {
+    content: "\2060";
+    display: inline;
+    padding-right: 1.05em;
+    padding-top: 0.15em;
+    background-color: currentColor;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 0.88em 0.88em;
+    mask-size: 0.88em 0.88em;
+    -webkit-mask-position: calc(100% - 1px) 58%;
+    mask-position: calc(100% - 1px) 58%;
+    transition: -webkit-mask-position 150ms ease, mask-position 150ms ease;
+}
+
+.compendium-content a:not([data-no-arrow]):not([data-footnote-ref]):not([data-footnote-backref]):hover::after {
+    -webkit-mask-position: 100% 30%;
+    mask-position: 100% 30%;
+}
+
+@keyframes kinetic-enter {
+    0% {
+        opacity: 0;
+        transform: translateY(75%);
     }
+    100% {
+        opacity: 1;
+        transform: translateY(0%);
+    }
+}
+
+@keyframes kinetic-exit {
+    0% {
+        opacity: 1;
+        transform: translateY(0%);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-75%);
+    }
+}
+
+.animate-kinetic-enter {
+    animation: kinetic-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-kinetic-exit {
+    animation: kinetic-exit 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

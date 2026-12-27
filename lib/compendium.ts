@@ -732,6 +732,73 @@ function rehypeWrapCodeBlocks() {
 }
 
 /**
+ * Rehype Plugin: Normalizes Compendium hyperlinks for consistent site-wide UX & clean RSS output:
+ * - Adds target="_blank" rel="noopener noreferrer" to external links (http/https/mailto)
+ * - Supports [label](url "no-arrow") opt-out via data-no-arrow (matching TextWithLinks)
+ * - Flags code-only links (e.g. [`sysmonitor-ebpf`](/projects#sysmonitor-ebpf)) with data-code-link
+ * - Wraps link children in a contiguous <span class="compendium-link-label"> so hover underlines
+ *   only the label text (never the CSS ::after arrow) while keeping RSS HTML free of raw SVGs
+ */
+export function rehypeFormatLinks() {
+    return (tree: any) => {
+        visit(tree, "element", (node: any) => {
+            if (node.tagName !== "a") return;
+            node.properties = node.properties || {};
+
+            const href = String(node.properties.href || "");
+            if (
+                href.startsWith("http://") ||
+                href.startsWith("https://") ||
+                href.startsWith("mailto:")
+            ) {
+                node.properties.target = "_blank";
+                node.properties.rel = "noopener noreferrer";
+            }
+
+            if (node.properties.title === "no-arrow") {
+                delete node.properties.title;
+                node.properties["data-no-arrow"] = "";
+            }
+
+            if (
+                "dataFootnoteRef" in node.properties ||
+                "data-footnote-ref" in node.properties ||
+                "dataFootnoteBackref" in node.properties ||
+                "data-footnote-backref" in node.properties
+            ) {
+                return;
+            }
+
+            const children = Array.isArray(node.children) ? node.children : [];
+            const alreadyWrapped =
+                children.length === 1 &&
+                children[0]?.type === "element" &&
+                Array.isArray(children[0]?.properties?.className) &&
+                children[0].properties.className.includes("compendium-link-label");
+
+            if (alreadyWrapped) return;
+
+            if (
+                children.length === 1 &&
+                children[0]?.type === "element" &&
+                children[0]?.tagName === "code"
+            ) {
+                node.properties["data-code-link"] = "";
+            }
+
+            node.children = [
+                {
+                    type: "element",
+                    tagName: "span",
+                    properties: { className: ["compendium-link-label"] },
+                    children,
+                },
+            ];
+        });
+    };
+}
+
+/**
  * Extracts Table of Contents from markdown headings (H2 & H3) using GithubSlugger
  */
 export function extractToc(markdown: string): TocItem[] {
@@ -997,6 +1064,7 @@ export async function getPostBySlug(slug: string): Promise<CompendiumPost | null
             ],
         })
         .use(rehypeWrapCodeBlocks)
+        .use(rehypeFormatLinks)
         .use(rehypeStringify);
 
     const htmlResult = await processor.process(rawMarkdown);

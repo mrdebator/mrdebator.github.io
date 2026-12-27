@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { CompendiumPostMeta } from "@/lib/compendium";
 import { DomainMeta } from "@/lib/domains";
-import { Calendar, Clock, ArrowRight, BookOpen, Layers, Search, X } from "lucide-react";
+import { Calendar, Clock, ArrowRight, BookOpen, Search, X } from "lucide-react";
+import FilterPillBar, { type FilterPillItem } from "@/components/filter-pill-bar";
 
 interface CompendiumClientPageProps {
     initialPosts: CompendiumPostMeta[];
@@ -63,6 +64,17 @@ export default function CompendiumClientPage({
         router.replace(nextUrl, { scroll: false });
     };
 
+    const domainFilterItems = useMemo<FilterPillItem[]>(
+        () =>
+            domainsWithCounts.map(({ domain, count }) => ({
+                id: domain.slug,
+                aliases: [domain.id],
+                label: domain.name,
+                count,
+            })),
+        [domainsWithCounts]
+    );
+
     const filteredPosts = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
         return initialPosts.filter((post) => {
@@ -93,7 +105,7 @@ export default function CompendiumClientPage({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search notes by title, topic, or content..."
-                    className="w-full pl-10 pr-12 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all backdrop-blur-sm"
+                    className="w-full pl-10 pr-12 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all"
                 />
                 {searchQuery ? (
                     <button
@@ -106,7 +118,7 @@ export default function CompendiumClientPage({
                     </button>
                 ) : (
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
-                        <kbd className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-sans font-medium text-slate-400 bg-slate-800/80 border border-slate-700/60 rounded shadow-sm">
+                        <kbd className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-mono font-medium text-muted-foreground bg-[#171c24] border border-[#262d38] rounded">
                             /
                         </kbd>
                     </div>
@@ -114,54 +126,14 @@ export default function CompendiumClientPage({
             </div>
 
             {/* Domain Filter Bar */}
-            <div className="flex flex-wrap items-center gap-2">
-                <button
-                    onClick={() => handleSelectDomain(null)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                        selectedDomain === null
-                            ? "bg-slate-700 text-white"
-                            : "bg-slate-900/80 text-gray-400 hover:text-white hover:bg-slate-800 border border-slate-800/80"
-                    }`}
-                >
-                    <Layers className="w-3.5 h-3.5" />
-                    <span>All Domains</span>
-                    <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                            selectedDomain === null
-                                ? "bg-slate-600 text-slate-200"
-                                : "bg-slate-800/80 text-slate-400"
-                        }`}
-                    >
-                        {initialPosts.length}
-                    </span>
-                </button>
-
-                {domainsWithCounts.map(({ domain, count }) => {
-                    const isSelected = selectedDomain === domain.slug || selectedDomain === domain.id;
-                    return (
-                        <button
-                            key={domain.id}
-                            onClick={() => handleSelectDomain(isSelected ? null : domain.slug)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                                isSelected
-                                    ? "bg-slate-700 text-white"
-                                    : "bg-slate-900/80 text-gray-400 hover:text-white hover:bg-slate-800 border border-slate-800/80"
-                            }`}
-                        >
-                            <span>{domain.name}</span>
-                            <span
-                                className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                                    isSelected
-                                        ? "bg-slate-600 text-slate-200"
-                                        : "bg-slate-800/80 text-slate-400"
-                                }`}
-                            >
-                                {count}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+            <FilterPillBar
+                ariaLabel="Filter notes by domain"
+                allLabel="All Domains"
+                totalCount={initialPosts.length}
+                items={domainFilterItems}
+                selectedId={selectedDomain}
+                onSelect={handleSelectDomain}
+            />
 
             {/* Post Stream */}
             <div className="space-y-6">
@@ -178,7 +150,7 @@ export default function CompendiumClientPage({
                     filteredPosts.map((post) => (
                         <article
                             key={post.slug}
-                            className="group relative rounded-xl border border-slate-800/80 bg-slate-900/40 hover:bg-slate-900/70 hover:border-slate-700/80 transition-all p-6 shadow-sm hover:shadow-md backdrop-blur-sm"
+                            className="group relative rounded-xl border border-slate-800/80 bg-slate-900/40 hover:bg-slate-900/70 hover:border-slate-700/80 transition-all p-6 shadow-sm hover:shadow-md"
                         >
                             {/* Title */}
                             <h2 className="text-xl font-semibold text-slate-100 group-hover:text-emerald-400 transition-colors mb-2">
@@ -190,13 +162,13 @@ export default function CompendiumClientPage({
 
                             {/* Excerpt */}
                             {post.excerpt && (
-                                <p className="text-slate-400 text-sm leading-relaxed mb-4 line-clamp-2">
+                                <p className="text-slate-400 text-base leading-relaxed mb-4 line-clamp-2">
                                     {post.excerpt}
                                 </p>
                             )}
 
                             {/* Meta footer */}
-                            <div className="flex items-center justify-between pt-3 border-t border-slate-800/60 text-xs text-slate-500">
+                            <div className="flex items-center justify-between pt-3 border-t border-slate-800/60 text-xs text-slate-400">
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                                     <span className="flex items-center gap-1.5">
                                         <Calendar className="w-3.5 h-3.5" />
@@ -209,20 +181,34 @@ export default function CompendiumClientPage({
                                     {post.domains.length > 0 && (
                                         <div className="flex items-center gap-2">
                                             <span className="text-slate-600 hidden sm:inline">•</span>
-                                            {post.domains.map((d) => (
-                                                <button
-                                                    key={d.id}
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        e.preventDefault();
-                                                        handleSelectDomain(d.slug);
-                                                    }}
-                                                    className="relative z-10 text-slate-400 hover:text-white underline-offset-4 hover:underline transition-colors"
-                                                >
-                                                    {d.name}
-                                                </button>
-                                            ))}
+                                            <div className="flex flex-wrap items-center">
+                                                {post.domains.map((d, idx) => (
+                                                    <span
+                                                        key={d.id}
+                                                        className="inline-flex items-baseline"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                                handleSelectDomain(d.slug);
+                                                            }}
+                                                            className="relative z-10 text-slate-400 hover:text-white underline-offset-4 hover:underline transition-colors"
+                                                        >
+                                                            {d.name}
+                                                        </button>
+                                                        {idx < post.domains.length - 1 && (
+                                                            <span
+                                                                className="text-slate-400 mr-1.5"
+                                                                aria-hidden="true"
+                                                            >
+                                                                ,
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>

@@ -1,23 +1,31 @@
-import SectionHeading from "@/components/section-heading";
-import { getAllPostsMeta } from "@/lib/compendium";
-import { COMPENDIUM_DOMAINS } from "@/lib/domains";
-import CompendiumClientPage from "./CompendiumClientPage";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Rss } from "lucide-react"
+import SectionHeading from "@/components/section-heading"
+import { getAllPostsMeta } from "@/lib/compendium"
+import { COMPENDIUM_DOMAINS } from "@/lib/domains"
+import { createPageMetadata } from "@/lib/metadata"
+import CompendiumClientPage from "./CompendiumClientPage"
 
-export const metadata = {
+const PAGE_SUBTITLE =
+    "A curation of rabbit holes, intellectual omnivory, and breaking things to see how they work."
+
+export const metadata = createPageMetadata({
     title: "Compendium",
-    description: "A curation of rabbit holes, intellectual omnivory, and breaking things to see how they work.",
-};
+    description: PAGE_SUBTITLE,
+    path: "/compendium/",
+    rssFeed: "/feed.xml",
+})
 
 export default function CompendiumPage() {
     const posts = getAllPostsMeta()
         .filter((p) => !p.draft)
-        .map(({ rawContent: _rawContent, ...post }) => post);
+        .map(({ rawContent: _rawContent, ...post }) => post)
 
     const domainsWithCounts = COMPENDIUM_DOMAINS.map((domain) => {
-        const count = posts.filter((p) => p.domains.some((d) => d.id === domain.id)).length;
-        return { domain, count };
-    }).filter((item) => item.count > 0);
+        const count = posts.filter((p) =>
+            p.domains.some((d) => d.id === domain.id)
+        ).length
+        return { domain, count }
+    }).filter((item) => item.count > 0)
 
     return (
         <main className="min-h-screen pt-6 md:pt-24 pb-16">
@@ -26,11 +34,23 @@ export default function CompendiumPage() {
                     <BookOpen className="h-12 w-12 text-primary" />
                     <SectionHeading
                         title="Compendium"
-                        subtitle="A curation of rabbit holes, intellectual omnivory, and breaking things to see how they work."
+                        subtitle={PAGE_SUBTITLE}
                     />
+                    <div className="-mt-10 mb-8">
+                        <a
+                            href="/feed.xml"
+                            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-slate-900/80 text-gray-400 hover:text-white border border-slate-800 transition-colors"
+                        >
+                            <Rss className="h-3.5 w-3.5" />
+                            RSS Feed
+                        </a>
+                    </div>
                 </div>
-                <CompendiumClientPage initialPosts={posts} domainsWithCounts={domainsWithCounts} />
+                <CompendiumClientPage
+                    initialPosts={posts}
+                    domainsWithCounts={domainsWithCounts}
+                />
             </div>
         </main>
-    );
+    )
 }

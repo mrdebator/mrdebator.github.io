@@ -33,17 +33,29 @@ export async function generateMetadata({ params }: PageProps) {
     const meta: {
         title: string;
         description: string;
-        openGraph?: any;
+        alternates?: { canonical: string };
+        openGraph?: Record<string, unknown>;
+        twitter?: Record<string, unknown>;
         robots?: { index: boolean; follow: boolean };
     } = {
         title: `${post.title} | Compendium`,
         description: post.excerpt,
+        alternates: {
+            canonical: `/compendium/${post.slug}/`,
+        },
         openGraph: {
             title: `${post.title} | Compendium`,
             description: post.excerpt,
+            url: `https://anshc.me/compendium/${post.slug}/`,
+            siteName: "Ansh Chandnani",
             type: "article",
             publishedTime: post.created,
             authors: ["Ansh Chandnani"],
+        },
+        twitter: {
+            card: "summary",
+            title: `${post.title} | Compendium`,
+            description: post.excerpt,
         },
     };
 
@@ -135,15 +147,27 @@ export default async function CompendiumArticlePage({ params }: PageProps) {
                         {post.domains.length > 0 && (
                             <>
                                 <span className="text-slate-600 hidden sm:inline">•</span>
-                                <div className="flex items-center gap-2">
-                                    {post.domains.map((d) => (
-                                        <Link
+                                <div className="flex flex-wrap items-center">
+                                    {post.domains.map((d, idx) => (
+                                        <span
                                             key={d.id}
-                                            href={`/compendium?domain=${d.slug}`}
-                                            className="text-slate-400 hover:text-white underline-offset-4 hover:underline transition-colors"
+                                            className="inline-flex items-baseline"
                                         >
-                                            {d.name}
-                                        </Link>
+                                            <Link
+                                                href={`/compendium?domain=${d.slug}`}
+                                                className="text-slate-400 hover:text-white underline-offset-4 hover:underline transition-colors"
+                                            >
+                                                {d.name}
+                                            </Link>
+                                            {idx < post.domains.length - 1 && (
+                                                <span
+                                                    className="text-slate-400 mr-1.5"
+                                                    aria-hidden="true"
+                                                >
+                                                    ,
+                                                </span>
+                                            )}
+                                        </span>
                                     ))}
                                 </div>
                             </>
@@ -159,13 +183,13 @@ export default async function CompendiumArticlePage({ params }: PageProps) {
                         <MobileTableOfContents toc={post.toc} />
 
                         <div
-                        className="compendium-content prose prose-slate dark:prose-invert max-w-none 
+                        className="compendium-content prose prose-lg prose-slate dark:prose-invert max-w-none 
                         prose-headings:text-slate-100 prose-headings:font-semibold prose-headings:scroll-mt-24
-                        prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-b prose-h2:border-slate-800/70 prose-h2:pb-2
-                        prose-h3:text-xl prose-h3:mt-8 prose-h3:mb-3
+                        prose-h2:text-2xl md:prose-h2:text-3xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-b prose-h2:border-slate-800/70 prose-h2:pb-2
+                        prose-h3:text-xl md:prose-h3:text-2xl prose-h3:mt-8 prose-h3:mb-3
                         prose-p:text-slate-300 prose-p:leading-relaxed
-                        prose-li:text-slate-300
-                        prose-a:text-emerald-400 prose-a:no-underline hover:prose-a:underline
+                        prose-li:text-slate-300 prose-li:leading-relaxed
+                        prose-a:text-emerald-400 prose-a:no-underline
                         prose-code:text-emerald-300 prose-code:bg-slate-900/80 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:border prose-code:border-slate-800 prose-code:before:content-none prose-code:after:content-none
                         prose-strong:text-slate-100 prose-strong:font-semibold
                         prose-blockquote:border-l-emerald-500 prose-blockquote:text-slate-400 prose-blockquote:italic

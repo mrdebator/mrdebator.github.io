@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 500" width="900" height="500" role="img" aria-label="International Conference on Cyber Warfare and Security (ICCWS) logo">
+  <defs>
+    <path id="topArc" d="M 105,250 A 345,156 0 0,1 795,250" />
+    <path id="bottomArc" d="M 92,250 A 358,186 0 0,0 808,250" />
+  </defs>
+
+  <rect width="900" height="500" fill="#020617" />
+
+  <ellipse cx="450" cy="250" rx="420" ry="226" fill="#ffffff" />
+  <ellipse cx="450" cy="250" rx="412" ry="218" fill="none" stroke="#111827" stroke-width="4" />
+
+  <text
+    fill="#111827"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="45"
+    font-weight="700"
+    letter-spacing="1.2"
+  >
+    <textPath xlink:href="#topArc" href="#topArc" startOffset="50%" text-anchor="middle">
+      International Conference
+    </textPath>
+  </text>
+
+  <text
+    x="450"
+    y="294"
+    text-anchor="middle"
+    fill="#b83b28"
+    stroke="#111827"
+    stroke-width="4"
+    paint-order="stroke fill"
+    font-family="Arial Black, Arial, Helvetica, sans-serif"
+    font-size="132"
+    font-weight="900"
+    letter-spacing="10"
+  >
+    ICCWS
+  </text>
+
+  <text
+    fill="#111827"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="43"
+    font-weight="700"
+    letter-spacing="0.8"
+  >
+    <textPath xlink:href="#bottomArc" href="#bottomArc" startOffset="50%" text-anchor="middle">
+      on Cyber Warfare &amp; Security
+    </textPath>
+  </text>
+</svg>

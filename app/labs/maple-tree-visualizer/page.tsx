@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
 import { MapleTreeVisualizer } from '@/components/labs/maple-tree-visualizer/maple-tree-visualizer';
+import { createPageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: 'Maple Tree Visualizer',
   description: 'Interactive Linux Kernel Maple Tree data structure and virtual memory visualizer',
-};
+  path: '/labs/maple-tree-visualizer/',
+});
 
 export default function MapleTreePage() {
   return (

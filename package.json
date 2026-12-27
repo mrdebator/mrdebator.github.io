@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run check:opsec && npm run lint:compendium && next build",
+    "build": "npm run generate:feeds && npm run check:opsec && npm run lint:compendium && next build",
     "start": "next start",
     "lint": "next lint",
+    "generate:feeds": "tsx scripts/generate-feeds.ts",
     "lint:compendium": "tsx scripts/lint-compendium.ts",
     "check:opsec": "tsx scripts/check-public-opsec.ts",
     "test": "npm run check:opsec && npm run test:pipeline && npm run test:maple && npm run test:linter",

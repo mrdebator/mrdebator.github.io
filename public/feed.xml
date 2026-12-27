@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Ansh Chandnani — Compendium</title>
+    <link>https://anshc.me/compendium/</link>
+    <description>Technical notes on OS internals, offensive security, kernel telemetry, and systems architecture.</description>
+    <language>en-us</language>
+    <lastBuildDate>Fri, 30 Oct 2026 23:01:00 GMT</lastBuildDate>
+    <atom:link href="https://anshc.me/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Evading eBPF-Based EDRs</title>
+      <link>https://anshc.me/compendium/evading-ebpf-based-edrs/</link>
+      <guid isPermaLink="true">https://anshc.me/compendium/evading-ebpf-based-edrs/</guid>
+      <pubDate>Fri, 30 Oct 2026 23:01:00 GMT</pubDate>
+      <description>In the months leading up to my graduation, a professor introduced me to an evasive cat-and-mouse game between threat actors and Endpoint Detection &amp; Response systems. At the heart of this game was the…</description>
+      <category>Operating Systems Internals</category>
+      <category>Ethical Hacking &amp; Penetration Testing</category>
+      <content:encoded><![CDATA[<p>In the months leading up to my graduation, a professor introduced me to an evasive cat-and-mouse game between threat actors and Endpoint Detection &#x26; Response systems. At the heart of this game was the Extended Berkeley Packet Filter (eBPF) - a framework to modify a kernel's behavior without recompiling it.</p>
+<p>Intriguing.</p>
+<p>In 1993, the Linux Kernel added the Berkeley Packet Filter to help filter and control network traffic. In the 30 years since, BPF effectively went Super Saiyan and added so many features that we now call it the "extended" Berkeley Packet Filter. These newer features can be used for networking, security, monitoring, and a lot more.</p>
+<p>eBPF provides a programmable network of hooks, sensors, and filters directly inside the kernel. Whatever program you write takes advantage of these preexisting hooks, letting you collect telemetry and trigger actions based on chosen system events.</p>
+<p>We ended up investigating host-level System Call tracing in cloud-native environments, exploring how machine learning classifiers could detect malicious container behavior from kernel telemetry. That work culminated in an <a href="/research/#acm-aiccc-2024"><span class="compendium-link-label">ACM research paper</span></a> and an open-source hypervisor-level monitor called <a href="/projects#sysmonitor-ebpf" data-code-link=""><span class="compendium-link-label"><code>sysmonitor-ebpf</code></span></a>. By operating safely inside the kernel, our monitor captured namespace-aware telemetry across containers without the crushing overhead of legacy auditing tools, feeding clean behavioral data into anomaly detection models. Even simple classifiers yielded strong results, proving firsthand just how transformative eBPF is for defenders.</p>
+<p>In early 2025, however, I found myself revisiting eBPF from the opposite side of the table.</p>
+<p>Over the past few years, eBPF has emerged as the gold standard for enterprise Linux security. Modern EDR platforms - from commercial agents to open-source tooling like <a href="https://github.com/cilium/tetragon" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Tetragon</span></a> and <a href="https://github.com/aquasecurity/tracee" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Tracee</span></a> - frequently position eBPF as an impenetrable panacea for runtime security. In March 2025, I was invited to speak at the Red Team Summit hosted by Microsoft, where I gave a presentation titled <em>"<a href="/service/#speaking"><span class="compendium-link-label">eBPF &#x26; AI-Powered EDRs: Can Red Teams Still Win?</span></a>"</em></p>
+<p>The short answer? <strong>Yes, absolutely.</strong></p>
+<p>In security, no technology is ever a silver bullet. While eBPF provides unprecedented visibility, viewing it as an infallible shield overlooks how systems actually behave under adversarial pressure. When we analyze eBPF's architecture from first principles, we uncover a foundational reality: <strong>eBPF was engineered as an asynchronous observability framework, not a synchronous security barrier.</strong></p>
+<p>Let's dissect why defenders fell in love with eBPF, where the armor cracks, and how an informed adversary can systematically blind, race, and subvert eBPF-based EDRs.</p>
+<h2 id="the-defenders-dilemma-why-ebpf-won">The Defender's Dilemma (Why eBPF Won)</h2>
+<p>To understand how to evade an eBPF sensor, we first have to appreciate the engineering nightmare it was built to solve. Historically, if you wanted deep runtime visibility into a Linux endpoint, you had two rather painful choices:</p>
+<ol>
+<li><strong>The Userspace Slog (<code>auditd</code>):</strong> The Linux Audit subsystem hooks into system calls, but it imposes a staggering performance penalty on production servers. Under high-throughput workloads, <code>auditd</code> either bottlenecks system I/O or panics and drops logs indiscriminately.</li>
+<li><strong>The Danger Zone (Loadable Kernel Modules (LKMs)):</strong> Writing custom kernel modules gave defenders ultimate power, but at a significant operational cost. A single null pointer dereference or memory leak in your security sensor would kernel-panic an entire fleet of production servers. Furthermore, modern hardware protections like Unified Extensible Firmware Interface (UEFI) Secure Boot and kernel module signing make deploying third-party LKMs an administrative headache.</li>
+</ol>
+<p>eBPF solved both dilemmas by providing a sandboxed, JIT-compiled execution environment inside the kernel. Developers write high-level C programs, compile them into bytecode, and load them via the <code>bpf()</code> system call.</p>
+<p>Before a single instruction executes, the <strong><a href="https://docs.kernel.org/bpf/verifier.html" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">eBPF Verifier</span></a></strong> statically analyzes the bytecode to guarantee safety:</p>
+<ul>
+<li>It verifies that the program cannot execute unbounded loops (ensuring it always terminates).</li>
+<li>It enforces strict memory boundary checks to prevent out-of-bounds reads or writes.</li>
+<li>It ensures the program can never crash, hang, or deadlock the kernel.</li>
+</ul>
+<p>Once verified, the bytecode hooks into <code>tracepoints</code>, <code>kprobes</code>, or network sockets, delivering sub-microsecond visibility with zero risk of crashing production.</p>
+<p>So, where does the armor crack?</p>
+<h2 id="the-blind-spots">The Blind Spots</h2>
+<p>Echoing Jann Horn's famous post, "<a href="https://projectzero.google/2020/02/mitigations-are-attack-surface-too.html" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Mitigations are attack surface, too</span></a>", the exact safety guarantees that the eBPF Verifier enforces to protect production stability become blind spots when an attacker pushes the system to its limits.</p>
+<h3 id="1-the-asynchronous-dilemma-observability-is-not-enforcement">1. The Asynchronous Dilemma: Observability is Not Enforcement</h3>
+<p>Most eBPF security sensors do not block execution synchronously; they stream telemetry asynchronously to a userspace daemon.</p>
+<p>When an eBPF probe captures an event in kernel space, it writes that data into a shared memory ring buffer (<code>bpf_ringbuf</code> or <code>perf_event_output</code>). A userspace agent drains this buffer, reconstructs the process tree, and evaluates detection rules to decide if the activity is malicious.</p>
+<p>This decoupling creates an inherent architectural bottleneck: <strong>Event Overload and Buffer Saturation</strong>.</p>
+<p>eBPF ring buffers have a finite memory allocation. If we flood the operating system with an avalanche of rapid, high-frequency dummy system calls - such as tens of thousands of harmless <code>openat</code> or <code>stat</code> calls across parallel threads - the ring buffer saturates faster than the userspace agent can drain it.</p>
+<p>Remember the eBPF Verifier's core rule: an eBPF program cannot stall or freeze the kernel to wait for userspace to catch up. When an eBPF buffer overflows, the kernel prioritizes system stability and drops the telemetry:</p>
+<div class="code-block-wrapper not-prose my-6 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-sm shadow-sm overflow-hidden"><div class="code-block-header flex items-center justify-between px-4 py-2 bg-slate-900/60 border-b border-slate-800/80 text-xs font-mono text-slate-400"><span class="font-semibold text-slate-400 tracking-wider uppercase text-[11px]">c</span><button type="button" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-slate-800/60 hover:border-slate-700/80 transition-all cursor-pointer" aria-label="Copy code to clipboard"><svg class="copy-icon w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><svg class="check-icon w-3.5 h-3.5 hidden text-emerald-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span class="copy-text font-sans">Copy</span></button></div><div class="code-block-body text-sm font-mono overflow-x-auto p-4"><pre class="shiki github-dark-dimmed" style="background-color: transparent;color:#adbac7" tabindex="0" data-lang="c"><code><span class="line"><span style="color:#768390">// Simplified kernel eBPF probe snippet</span></span>
+<span class="line"><span style="color:#F47067">int</span><span style="color:#DCBDFB"> trace_sys_enter</span><span style="color:#ADBAC7">(</span><span style="color:#F47067">struct</span><span style="color:#ADBAC7"> trace_event_raw_sys_enter </span><span style="color:#F47067">*</span><span style="color:#F69D50">ctx</span><span style="color:#ADBAC7">) {</span></span>
+<span class="line"><span style="color:#F47067">    struct</span><span style="color:#6CB6FF"> event_t</span><span style="color:#F47067"> *</span><span style="color:#ADBAC7">event </span><span style="color:#F47067">=</span><span style="color:#DCBDFB"> bpf_ringbuf_reserve</span><span style="color:#ADBAC7">(</span><span style="color:#F47067">&#x26;</span><span style="color:#ADBAC7">events, </span><span style="color:#F47067">sizeof</span><span style="color:#ADBAC7">(</span><span style="color:#F47067">*</span><span style="color:#ADBAC7">event), </span><span style="color:#6CB6FF">0</span><span style="color:#ADBAC7">);</span></span>
+<span class="line"><span style="color:#F47067">    if</span><span style="color:#ADBAC7"> (</span><span style="color:#F47067">!</span><span style="color:#ADBAC7">event) {</span></span>
+<span class="line"><span style="color:#768390">        // BUFFER IS FULL: The event is silently dropped!</span></span>
+<span class="line"><span style="color:#F47067">        return</span><span style="color:#6CB6FF"> 0</span><span style="color:#ADBAC7">;</span></span>
+<span class="line"><span style="color:#ADBAC7">    }</span></span>
+<span class="line"><span style="color:#768390">    // Populate event telemetry...</span></span>
+<span class="line"><span style="color:#DCBDFB">    bpf_ringbuf_submit</span><span style="color:#ADBAC7">(event, </span><span style="color:#6CB6FF">0</span><span style="color:#ADBAC7">);</span></span>
+<span class="line"><span style="color:#F47067">    return</span><span style="color:#6CB6FF"> 0</span><span style="color:#ADBAC7">;</span></span>
+<span class="line"><span style="color:#ADBAC7">}</span></span></code></pre></div></div>
+<p>By orchestrating a localized syscall flood, an attacker forces the sensor into a state of loss. A malicious action executed right in the middle of that noise has its corresponding telemetry silently discarded by the kernel before the EDR ever sees it.</p>
+<h3 id="2-the-silent-page-fault-trap">2. The Silent Page Fault Trap</h3>
+<p>Flooding the ring buffer is loud - it's a blunt-force denial of service against the telemetry pipeline. What if we want surgical invisibility without generating a single extra system call?</p>
+<p>To prevent kernel deadlocks, <strong>standard eBPF tracing programs are not allowed to sleep</strong>.</p>
+<p>When an eBPF sensor wants to inspect userspace memory - such as reading the file path passed to <code>execve</code> or examining command-line arguments - it must invoke the <code>bpf_probe_read_user()</code> helper.</p>
+<p>Now, consider what happens if that userspace memory page is not currently resident in physical Random Access Memory (RAM), or has been paged out. During normal execution, touching an unmapped page triggers a hardware <strong>page fault</strong>. The kernel puts the thread to sleep, pages the data into memory, updates the page tables, and resumes execution.</p>
+<p>Because an eBPF probe runs in a non-sleepable context, it <strong>cannot service a page fault</strong>.</p>
+<p>If <code>bpf_probe_read_user()</code> touches an unmapped address, the helper immediately aborts and returns <code>-EFAULT</code>. Many eBPF agents fail to handle this edge case defensively, logging an empty string or dropping the argument inspection altogether. By intentionally evicting pages right before a sensitive call using <code>madvise(..., MADV_DONTNEED)</code> or placing arguments across unmapped page boundaries, an attacker can blind the probe's inspection logic while the real kernel syscall handler happily faults the page back in milliseconds later.</p>
+<h2 id="active-evasion--exploitation">Active Evasion &#x26; Exploitation</h2>
+<p>So far, we have only exploited what eBPF <em>cannot</em> do - it cannot block synchronously on full ring buffers, and it cannot sleep to resolve page faults. Now let's look at how we can actively manipulate what eBPF <em>does</em> do.</p>
+<h3 id="1-time-of-check-to-time-of-use-toctou">1. Time-of-Check to Time-of-Use (TOCTOU)</h3>
+<p>One of the sharpest weapons against eBPF sensors hooked at the system call boundary is a classic concurrency race: <strong>Time-of-Check to Time-of-Use (TOCTOU)</strong>.</p>
+<p>Many eBPF agents attach probes to the <code>sys_enter</code> tracepoint (such as <code>tracepoint/syscalls/sys_enter_execve</code>). When a program executes a binary, the timeline unfolds across two separate memory reads:</p>
+<ol>
+<li><strong>Userspace:</strong> Thread A places the benign path <code>"/bin/ls"</code> in a userspace buffer and invokes <code>execve()</code>.</li>
+<li><strong>Kernel (<code>sys_enter</code>):</strong> The eBPF probe fires at the syscall entry gate. It reads the pointer from userspace via <code>bpf_probe_read_user()</code>, sees <code>"/bin/ls"</code>, deems it harmless, and ships the telemetry event.</li>
+<li><strong>Userspace Race:</strong> In the microsecond window between <code>sys_enter</code> and actual kernel execution, a concurrent Thread B running in the same process space overwrites that exact userspace memory buffer with <code>"/bin/sh"</code>.</li>
+<li><strong>Kernel Syscall Handler:</strong> The kernel's internal <code>do_execveat_common()</code> handler finally dereferences the userspace pointer, copies the updated string into kernel space, and executes the shell.</li>
+</ol>
+<div class="code-block-wrapper not-prose my-6 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-sm shadow-sm overflow-hidden"><div class="code-block-header flex items-center justify-between px-4 py-2 bg-slate-900/60 border-b border-slate-800/80 text-xs font-mono text-slate-400"><span class="font-semibold text-slate-400 tracking-wider uppercase text-[11px]">text</span><button type="button" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-slate-800/60 hover:border-slate-700/80 transition-all cursor-pointer" aria-label="Copy code to clipboard"><svg class="copy-icon w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><svg class="check-icon w-3.5 h-3.5 hidden text-emerald-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span class="copy-text font-sans">Copy</span></button></div><div class="code-block-body text-sm font-mono overflow-x-auto p-4"><pre class="shiki github-dark-dimmed" style="background-color: transparent;color:#adbac7" tabindex="0" data-lang="text"><code><span class="line"><span>Attacker Thread A: [ Points pointer to "/bin/ls" ] ---> Calls execve()</span></span>
+<span class="line"><span>                                                              |</span></span>
+<span class="line"><span>eBPF sys_enter Probe: [ Reads pointer: "/bin/ls" ]  &#x3C;---------+</span></span>
+<span class="line"><span>                      [ Verdict: Benign. Passes. ]</span></span>
+<span class="line"><span>                                                              |</span></span>
+<span class="line"><span>Attacker Thread B: [ Overwrites buffer with "/bin/sh" ] &#x3C;-----+ (Race window)</span></span>
+<span class="line"><span>                                                              |</span></span>
+<span class="line"><span>Kernel Syscall Handler: [ Reads buffer: "/bin/sh" ] ----------> Executes Root Shell!</span></span></code></pre></div></div>
+<p>Because userspace memory is shared across threads and inherently mutable, any eBPF probe that inspects userspace pointers <em>before</em> the kernel copies the arguments into immutable kernel memory is vulnerable to being raced.</p>
+<h3 id="2-the-double-edged-sword-bpf_probe_write_user">2. The Double-Edged Sword: <code>bpf_probe_write_user</code></h3>
+<p>What happens if an attacker compromises a privileged container or service holding <code>CAP_BPF</code> and <code>CAP_PERFMON</code> (or <code>CAP_SYS_ADMIN</code>)? At that point, we don't just evade eBPF - we weaponize it using <code>bpf_probe_write_user()</code>.</p>
+<p>Kernel maintainers originally introduced this helper for chaos engineering and fault injection (like simulating network packet corruption in a test environment). It is so powerful that calling it immediately prints a warning banner to <code>dmesg</code>:</p>
+<div class="code-block-wrapper not-prose my-6 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-sm shadow-sm overflow-hidden"><div class="code-block-header flex items-center justify-between px-4 py-2 bg-slate-900/60 border-b border-slate-800/80 text-xs font-mono text-slate-400"><span class="font-semibold text-slate-400 tracking-wider uppercase text-[11px]">text</span><button type="button" class="copy-code-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-slate-800/60 hover:border-slate-700/80 transition-all cursor-pointer" aria-label="Copy code to clipboard"><svg class="copy-icon w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><svg class="check-icon w-3.5 h-3.5 hidden text-emerald-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span class="copy-text font-sans">Copy</span></button></div><div class="code-block-body text-sm font-mono overflow-x-auto p-4"><pre class="shiki github-dark-dimmed" style="background-color: transparent;color:#adbac7" tabindex="0" data-lang="text"><code><span class="line"><span>process 'probe' is using bpf_probe_write_user, which may crash your system!</span></span></code></pre></div></div>
+<p>While the Verifier forbids eBPF from overwriting arbitrary <em>kernel</em> memory, <code>bpf_probe_write_user()</code> grants full permission to overwrite the <em>userspace</em> memory of whatever process triggered the hook.</p>
+<p>For example, an attacker can attach an eBPF program to the exit of <code>getdents64</code> (the system call that reads directory entries). Whenever <code>ps</code>, <code>top</code>, or an EDR agent queries <code>/proc</code> to enumerate running processes, the eBPF probe intercepts the buffer being returned to userspace and rewrites the directory entry offsets in real time. The malicious process vanishes from process listings, and the EDR sees a pristine operating system while the implant runs in plain sight.</p>
+<h2 id="where-does-ai-fit-in">Where Does AI Fit In?</h2>
+<p>To compensate for noisy rulesets, vendors increasingly layer machine learning models on top of eBPF telemetry streams to spot behavioral anomalies.</p>
+<p>As I saw firsthand while training classifiers on <code>sysmonitor-ebpf</code> telemetry at Drexel, ML models are remarkably good at catching loud, unoptimized malware. However, when you pit stream-based classifiers against a patient adversary who understands how features are extracted, three mathematical blind spots emerge:</p>
+<ul>
+<li><strong>Living-off-the-Land (LotL) Homogeneity:</strong> Syscall sequence models rely heavily on n-gram frequencies. An attacker who chains native administrative binaries (<code>find</code>, <code>xargs</code>, <code>tar</code>, <code>curl</code>) generates system call traces that are statistically indistinguishable from routine DevOps scripts or cron jobs.</li>
+<li><strong>Sliding-Window Evasion (Delayed Execution):</strong> Real-time stream classifiers cannot hold infinite history in memory; they evaluate events inside bounded sliding windows. By introducing deliberate time delays between exploitation stages, an attacker pushes causal events outside the model's context window, severing the temporal graph.</li>
+<li><strong>Baseline Poisoning:</strong> Cloud-native clusters are rarely static. Rolling deployments and sidecar updates force adaptive models to continuously recalibrate their definition of "normal." Gradually introducing micro-anomalies allows an attacker to drift the baseline without crossing the alert threshold.</li>
+</ul>
+<h2 id="the-conclusion-the-cat-and-mouse-game">The Conclusion: The Cat-and-Mouse Game</h2>
+<p>Does this mean eBPF is broken or useless for security? <strong>Not at all.</strong></p>
+<p>eBPF remains one of the greatest leaps forward in Linux systems engineering. In fact, the defensive community is actively closing several of the architectural gaps we just explored. Modern frameworks are migrating away from <code>sys_enter</code> syscall tracepoints toward <strong><code>bpf-lsm</code></strong> (Linux Security Modules). By attaching directly to internal LSM hooks, eBPF programs can inspect kernel-copied objects <em>after</em> userspace pointers have been resolved - neutralizing TOCTOU races - and enforce synchronous blocking (returning <code>-EPERM</code> before an operation executes) rather than relying solely on asynchronous ring buffers.</p>
+<p>Still, the takeaway for security engineers is timeless: <strong>no abstraction is invincible.</strong></p>
+<p>When we treat any technology as magic without scrutinizing its underlying mechanics - how memory pages fault, how ring buffers drain, and when pointers cross the userspace-kernel boundary - we trade real engineering for a false sense of security. eBPF didn't end the cat-and-mouse game on Linux; it just raised the stakes.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://dl.acm.org/doi/pdf/10.1145/3719384.3719465" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Malware Detection in Cloud Native Environments via Host-Level System Call Tracing and Machine Learning Classification (ACM AICCC 2024)</span></a></li>
+<li><a href="https://github.com/mrdebator/sysmonitor-ebpf" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">sysmonitor-ebpf: Host-Level eBPF Telemetry for Cloud Native Systems</span></a></li>
+<li><a href="/involvements/eBPF-AI-Powered-EDRs.pdf"><span class="compendium-link-label">Red Team Summit 2025 Presentation: eBPF &#x26; AI-Powered EDRs - Can Red Teams Still Win?</span></a></li>
+<li><a href="https://projectzero.google/2020/02/mitigations-are-attack-surface-too.html" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Mitigations are attack surface, too - Jann Horn, Google Project Zero (2020)</span></a></li>
+<li><a href="https://docs.kernel.org/bpf/verifier.html" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">The Linux Kernel eBPF Instruction Set &#x26; Verifier Documentation</span></a></li>
+</ul>]]></content:encoded>
+    </item>
+    <item>
+      <title>Anticheats vs Emulators</title>
+      <link>https://anshc.me/compendium/anticheats-vs-emulators/</link>
+      <guid isPermaLink="true">https://anshc.me/compendium/anticheats-vs-emulators/</guid>
+      <pubDate>Thu, 30 Oct 2025 20:13:00 GMT</pubDate>
+      <description>Today, a friend raised the fact that he had to re-enable Secure Boot on his PC to play Battlefield after previously disabling it to install the MuMu Player Emulator to play Destiny Rising. This seemed…</description>
+      <category>Operating Systems Internals</category>
+      <content:encoded><![CDATA[<p>Today, a friend raised the fact that he had to re-enable Secure Boot on his PC to play Battlefield after previously disabling it to install the MuMu Player Emulator to play Destiny Rising. This seemed odd.</p>
+<p>Firstly, why does an Anticheat Software care about Secure Boot?</p>
+<p>Anticheat software requires Secure Boot because it guarantees a trusted, tamper-proof system environment <em>before</em> the game and its anti-cheat even start. The most powerful cheats run as Windows kernel-mode drivers or with Direct Memory Access (DMA), giving them "God Mode" access to hide from and block anti-cheat programs. Secure Boot acts as a bouncer during startup, verifying that only signed, legitimate software (like the Windows kernel and official drivers) can load. This allows Windows to enable its own kernel protections (like Memory Integrity), effectively blocking malicious cheat drivers from loading first and ensuring the anti-cheat software is running on a clean, secure foundation.</p>
+<p>Secondly, why would an emulator ask you to disable Secure Boot?</p>
+<p>Apparently, Android emulators, including MuMu Player, rely heavily on Hardware Virtualization (VT-x or AMD-V) to run efficiently. Microsoft's built-in virtualization technologies like Hyper-V and Virtualization Based Security (VBS) (which often run on top of the hypervisor and are tied into Secure Boot) can conflict with or block the emulator's access to the necessary hardware features. Disabling these features in the Unified Extensible Firmware Interface (UEFI) settings and Windows settings resolves this conflict.</p>
+<p>Alright, sounds reasonable.</p>
+<p>But this raised another question, what does Secure Boot have to do with Virtualization? Doesn't Secure Boot's role end once the Operating System (OS) takes over?</p>
+<p>Let's understand the interplay here:</p>
+<h2 id="part-1-the-key-components">Part 1: The Key Components</h2>
+<p>First, let's recap the three core technologies at play. They are distinct but build upon each other.</p>
+<ul>
+<li><strong>Unified Extensible Firmware Interface (UEFI):</strong> This is the modern replacement for the old Basic Input-Output System (BIOS). It's the low-level software that runs when you first power on your PC. Its job is to initialize your hardware (like the Central Processing Unit (CPU), Random Access Memory (RAM), and hard drives) and then hand control over to Windows' Bootloader.</li>
+<li><strong>Secure Boot:</strong> This is a <strong>security feature <em>of</em> UEFI</strong>, not a separate thing. Its <em>only</em> job is to verify the software that runs during the boot process. It acts like a bouncer with a guest list. It checks for a valid digital signature on the bootloader, the operating system kernel, and critical drivers. If a piece of software isn't signed by a trusted authority (like Microsoft), Secure Boot blocks it from loading. This is a powerful defense against Rootkits and other malware that try to hijack your PC before Windows even starts.</li>
+<li><strong>Virtualization (Intel VT-x / AMD-V):</strong> This is a <strong>hardware feature <em>of</em> your CPU</strong>. It provides a set of processor instructions that allow an operating system to create efficient, isolated Virtual Machines (VMs) or "guests." Each VM acts like a complete, separate computer. Emulators like MuMu (which emulates an Android phone) and Hyper-V (Microsoft's built-in virtualization) rely heavily on these CPU features for performance. Without them, emulation would be extremely slow, as it would have to be done entirely in software.</li>
+</ul>
+<h2 id="part-2-the-connection-secure-boot-windows--virtualization-based-security-vbs">Part 2: The Connection: Secure Boot, Windows &#x26; Virtualization Based Security (VBS)</h2>
+<p>This is the most critical part of the puzzle. While Secure Boot's primary job ends once the Windows kernel is loaded, <strong>Windows uses the <em>status</em> of Secure Boot as a prerequisite to enable its own advanced security features that <em>use</em> virtualization.</strong></p>
+<p>The main feature here is <strong>Virtualization Based Security (VBS)</strong>, with its most well-known component being <strong>Windows Memory Integrity</strong> (also called "Windows Core Isolation").</p>
+<p>Here is the chain of events:</p>
+<ol>
+<li>You turn on your PC.</li>
+<li><strong>UEFI</strong> starts, and <strong>Secure Boot</strong> verifies the Windows bootloader and kernel are legitimate.</li>
+<li>Windows starts loading and sees that Secure Boot is enabled and virtualization is available.</li>
+<li>Because this trusted foundation is set, Windows activates VBS.</li>
+<li><strong>VBS</strong> uses the CPU's <strong>virtualization</strong> hardware to create a tiny, isolated, and highly secure "bubble."</li>
+<li>Windows then places its most critical security processes - including parts of the kernel and Windows Local Security Authority Subsystem Service (LSASS) - inside this bubble. This is <strong>Memory Integrity</strong>.</li>
+</ol>
+<p>Now, the OS kernel is protected by the hardware hypervisor. Even if malware gains admin-level control of your main Windows environment, it cannot access or tamper with the code running inside that secure bubble.</p>
+<h2 id="part-3-the-conflict-why-emulators-like-mumu-require-disabling-secure-boot">Part 3: The Conflict: Why Emulators Like MuMu Require Disabling Secure Boot</h2>
+<p>The conflict arises because the emulator and Windows's VBS/Memory Integrity feature <em>both</em> want to use the CPU's virtualization hardware, often in conflicting ways.</p>
+<h3 id="conflict-1-hypervisor-ownership">Conflict 1: Hypervisor "Ownership"</h3>
+<p>A CPU's virtualization hardware can typically only be managed by one "main" hypervisor at a time. When Memory Integrity is on, the Windows Hypervisor is that manager. Some emulators (especially older or high-performance ones) are built as "Type 2" hypervisors and are not designed to run on top of another hypervisor (Hyper-V). They expect to have direct, exclusive control of the CPU's virtualization features. When they try to access this hardware and find it's already "owned" by Windows VBS, they fail to run.</p>
+<h3 id="conflict-2-bypassing-kernel-protections-the-most-likely-reason">Conflict 2: Bypassing Kernel Protections (The Most Likely Reason)</h3>
+<p>This is the core issue. Memory Integrity is specifically designed to prevent any software - malicious or legitimate - from hooking into, modifying, or reading the OS kernel.
+However, to achieve high performance, many emulators use special (and sometimes unsigned) drivers that need to operate at a very-low level. They might try to:</p>
+<ul>
+<li>Hook directly into kernel processes for graphics or input/output.</li>
+<li>Access hardware in ways that Memory Integrity deems unsafe (like for direct Graphical Processing Unit (GPU) or network card access).</li>
+<li>Modify system tables or inject code to manage the guest OS (Android).</li>
+</ul>
+<p><strong>Memory Integrity sees this behavior as a threat</strong> - it looks just like what kernel-mode Rootkits do - and blocks it. The emulator crashes or refuses to start.</p>
+<p><strong>Therefore, to run the emulator, you must disable Memory Integrity.</strong></p>
+<p>But because Memory Integrity relies on the trusted environment created by Secure Boot, Windows often requires you to <strong>disable Secure Boot in the UEFI/BIOS first</strong>. This breaks the entire "chain of trust," signaling to the OS that VBS cannot be safely run, which then allows Memory Integrity to be fully turned off.</p>
+<h2 id="conclusion-the-security-trade-off">Conclusion: The Security Trade-Off</h2>
+<p>We are caught in a direct trade-off:</p>
+<ul>
+<li><strong>Secure Boot ON:</strong> Enables VBS/Memory Integrity. This provides a highly secure Windows environment that is protected from kernel-level attacks. This is what modern games like <em>Battlefield</em> (and their anti-cheat systems) now require to ensure a fair and secure gaming environment.</li>
+<li><strong>Secure Boot OFF:</strong> Disables VBS/Memory Integrity. This "releases" the virtualization hardware from Windows's security grip and removes the kernel protection, allowing low-level emulators like MuMu to function. However, this leaves your PC more vulnerable to advanced malware.</li>
+</ul>
+<p>The emulator's need to disable Secure Boot isn't about the boot process itself, but about disabling the <strong>downstream OS security features (Memory Integrity)</strong> that <em>depend</em> on Secure Boot and <em>conflict</em> with how the emulator is designed to work.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.mumuplayer.com/help/win/disable-hyper-v-core-isolation.html" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">MuMu Player Help Center</span></a></li>
+</ul>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

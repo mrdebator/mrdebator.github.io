@@ -4,6 +4,7 @@ import {
     cleanWikilinksToText,
     remarkWikilinks,
     remarkPruneReferences,
+    rehypeFormatLinks,
     buildConceptGraph,
 } from "../lib/compendium";
 import { unified } from "unified";
@@ -261,8 +262,48 @@ async function runPipelineTests() {
     assert.ok(!resC.includes("Unknown"), "Unpublished wikilink must be pruned from references");
     console.log("✓ PASS: Published wikilink retained as valid hyperlink in References");
 
+    // Verify Compendium Link Formatting (external attrs, code-link, no-arrow opt-out, SVG-free RSS HTML)
+    console.log("\n--- Compendium Link Formatting Verification ---");
+    const ebpfPost = await getPostBySlug("evading-ebpf-based-edrs");
+    assert.ok(ebpfPost, "Post 'evading-ebpf-based-edrs' must exist and compile");
+    assert.ok(
+        ebpfPost.contentHtml.includes(
+            '<a href="https://github.com/cilium/tetragon" target="_blank" rel="noopener noreferrer"><span class="compendium-link-label">Tetragon</span></a>'
+        ),
+        "External links must include target=_blank, rel=noopener noreferrer, and .compendium-link-label"
+    );
+    assert.ok(
+        ebpfPost.contentHtml.includes(
+            '<a href="/research/#acm-aiccc-2024"><span class="compendium-link-label">ACM research paper</span></a>'
+        ),
+        "Internal links must wrap label without target=_blank"
+    );
+    assert.ok(
+        ebpfPost.contentHtml.includes(
+            '<a href="/projects#sysmonitor-ebpf" data-code-link=""><span class="compendium-link-label"><code>sysmonitor-ebpf</code></span></a>'
+        ),
+        "Code-only links must receive data-code-link attribute"
+    );
+    assert.ok(
+        !/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<svg\b/i.test(ebpfPost.contentHtml),
+        "Links must not inject raw <svg> tags into contentHtml (keeps RSS feed clean)"
+    );
+    const linkProcessor = unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkRehype)
+        .use(rehypeFormatLinks)
+        .use(rehypeStringify);
+    const noArrowHtml = String(await linkProcessor.process('[Plain Link](https://example.com "no-arrow")')).trim();
+    assert.strictEqual(
+        noArrowHtml,
+        '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer" data-no-arrow=""><span class="compendium-link-label">Plain Link</span></a></p>',
+        'Links with title "no-arrow" must set data-no-arrow and strip title'
+    );
+    console.log("✓ PASS: External attrs, code-link, no-arrow opt-out, and SVG-free link HTML verified");
+
     console.log("\n==================================================");
-    console.log(`All ${passed + 10} Pipeline & Wikilink Checks Passed!`);
+    console.log(`All ${passed + 11} Pipeline & Wikilink Checks Passed!`);
     console.log("==================================================\n");
 }
 

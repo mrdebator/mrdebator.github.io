@@ -2,9 +2,23 @@ import fs from "fs";
 import path from "path";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
+const COMPENDIUM_DIR = path.join(process.cwd(), "content", "compendium");
 const MAX_RASTER_BYTES = 500 * 1024; // 500 KiB
 const RASTER_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+const PUBLIC_TEXT_EXTS = new Set([".svg", ".xml", ".txt"]);
 const BANNED_NAMES = new Set(["degree.pdf", "ced-degree.pdf", ".ds_store"]);
+
+const SVG_META_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+    { label: "SVG RDF metadata block", regex: /<rdf:rdf\b/i },
+    { label: "Inkscape/Sodipodi docname metadata", regex: /sodipodi:docname\s*=/i },
+    { label: "Inkscape export path metadata", regex: /inkscape:export-filename\s*=/i },
+];
+
+const TEXT_LEAK_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+    { label: "local workstation home path", regex: /(\/home\/ansh|\/Users\/ansh)\b/i },
+    { label: "corporate or university email", regex: /[a-zA-Z0-9._%+-]+@(google\.com|drexel\.edu)\b/i },
+    { label: "private key header", regex: /BEGIN [A-Z ]*PRIVATE KEY/ },
+];
 
 interface Violation {
     file: string;
@@ -134,6 +148,33 @@ function main() {
                 violations.push({ file: relPath, reason });
             }
         }
+
+        if (PUBLIC_TEXT_EXTS.has(ext)) {
+            const text = fs.readFileSync(fullPath, "utf-8");
+            if (ext === ".svg") {
+                for (const { label, regex } of SVG_META_PATTERNS) {
+                    if (regex.test(text)) {
+                        violations.push({ file: relPath, reason: `contains ${label}` });
+                    }
+                }
+            }
+            for (const { label, regex } of TEXT_LEAK_PATTERNS) {
+                if (regex.test(text)) {
+                    violations.push({ file: relPath, reason: `contains ${label}` });
+                }
+            }
+        }
+    }
+
+    const compendiumFiles = walkFiles(COMPENDIUM_DIR).filter((f) => f.endsWith(".md"));
+    for (const fullPath of compendiumFiles) {
+        const relPath = path.relative(process.cwd(), fullPath);
+        const text = fs.readFileSync(fullPath, "utf-8");
+        for (const { label, regex } of TEXT_LEAK_PATTERNS) {
+            if (regex.test(text)) {
+                violations.push({ file: relPath, reason: `contains ${label}` });
+            }
+        }
     }
 
     if (violations.length > 0) {
@@ -144,7 +185,9 @@ function main() {
         process.exit(1);
     }
 
-    console.log(`✓ PASS: Public OPSEC & asset hygiene verified across ${files.length} files in public/`);
+    console.log(
+        `✓ PASS: Public OPSEC & asset hygiene verified across ${files.length} files in public/ and ${compendiumFiles.length} notes in content/compendium/`
+    );
 }
 
 main();
