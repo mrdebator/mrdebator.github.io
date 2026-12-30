@@ -2,8 +2,22 @@ import fs from "fs"
 import path from "path"
 import { getAllPostsMeta, getPostBySlug } from "../lib/compendium"
 
-const SITE_URL = "https://anshc.me"
+export const SITE_URL = "https://anshc.me"
+export const INDEXNOW_KEY = "a9c4e7f1b82d46e095c3a1d7f8e2046b"
+export const WEBSUB_HUB_URL = "https://pubsubhubbub.appspot.com/"
 const PUBLIC_DIR = path.join(process.cwd(), "public")
+
+/**
+ * Rewrites root-relative href="/..." and src="/..." attributes inside RSS HTML
+ * to absolute https://anshc.me/... URLs so standalone RSS readers resolve internal links.
+ */
+export function absolutizeFeedHtml(html: string, siteUrl: string = SITE_URL): string {
+    return html.replace(
+        /\b(href|src)=(["'])\/(?!\/)([^"']*)\2/gi,
+        (_match, attr: string, quote: string, relPath: string) =>
+            `${attr}=${quote}${siteUrl}/${relPath}${quote}`
+    )
+}
 
 const STATIC_ROUTES = [
     "/",
@@ -79,7 +93,7 @@ async function main() {
         const categories = post.domains
             .map((d) => `      <category>${escapeXml(d.name)}</category>`)
             .join("\n")
-        const safeHtml = post.contentHtml.replace(/]]>/g, "]]]]><![CDATA[>")
+        const safeHtml = absolutizeFeedHtml(post.contentHtml).replace(/]]>/g, "]]]]><![CDATA[>")
         return [
             "    <item>",
             `      <title>${escapeXml(post.title)}</title>`,
@@ -104,18 +118,24 @@ async function main() {
     <language>en-us</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${WEBSUB_HUB_URL}" rel="hub" />
 ${rssItems.join("\n")}
   </channel>
 </rss>
 `
     fs.writeFileSync(path.join(PUBLIC_DIR, "feed.xml"), feedXml, "utf-8")
 
+    // 4. public/<INDEXNOW_KEY>.txt (Public IndexNow domain verification file)
+    fs.writeFileSync(path.join(PUBLIC_DIR, `${INDEXNOW_KEY}.txt`), `${INDEXNOW_KEY}\n`, "utf-8")
+
     console.log(
-        `✓ Generated public/robots.txt, public/sitemap.xml (${urlEntries.length} URLs), and public/feed.xml (${publishedPosts.length} full-text items)`
+        `✓ Generated public/robots.txt, public/sitemap.xml (${urlEntries.length} URLs), public/feed.xml (${publishedPosts.length} full-text items), and public/${INDEXNOW_KEY}.txt`
     )
 }
 
-main().catch((err) => {
-    console.error("Failed to generate feeds:", err)
-    process.exit(1)
-})
+if (process.argv[1] && process.argv[1].endsWith("generate-feeds.ts")) {
+    main().catch((err) => {
+        console.error("Failed to generate feeds:", err)
+        process.exit(1)
+    })
+}

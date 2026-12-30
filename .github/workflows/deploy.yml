@@ -4,8 +4,13 @@ on:
   # Runs on pushes to the main branch
   push:
     branches: ["main"]
-  # Allows you to run this workflow manually from the Actions tab
+  # Allows manual runs or explicit post distribution from the Actions tab
   workflow_dispatch:
+    inputs:
+      distribute_slug:
+        description: "Optional Compendium slug to distribute or generate a submission brief for"
+        required: false
+        type: string
 
 # Allow one concurrent deployment
 concurrency:
@@ -15,6 +20,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      has_new_posts: ${{ steps.detect_posts.outputs.has_new_posts }}
+      new_slugs: ${{ steps.detect_posts.outputs.new_slugs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,8 +33,31 @@ jobs:
           cache: "npm"
       - name: Install dependencies
         run: npm ci
+      - name: Snapshot live production feed before deploy
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if curl -fsSL --max-time 10 https://anshc.me/feed.xml -o /tmp/live-feed.xml; then
+            echo "Captured live production feed.xml baseline"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            git fetch --depth=1 origin "$BEFORE_SHA" 2>/dev/null || true
+            git show "$BEFORE_SHA:public/feed.xml" > /tmp/live-feed.xml 2>/dev/null || true
+            echo "Captured baseline feed.xml from previous commit $BEFORE_SHA"
+          else
+            echo "No baseline feed available; detection will fail closed unless distribute_slug is set"
+          fi
       - name: Build with Next.js
         run: npm run build
+      - name: Detect newly published Compendium posts
+        id: detect_posts
+        env:
+          DISTRIBUTE_SLUG: ${{ inputs.distribute_slug }}
+        run: |
+          if [ -n "$DISTRIBUTE_SLUG" ]; then
+            npx tsx scripts/distribute-compendium.ts --detect-only --slug "$DISTRIBUTE_SLUG"
+          else
+            npx tsx scripts/distribute-compendium.ts --detect-only --baseline-feed /tmp/live-feed.xml
+          fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -45,3 +76,27 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  distribute:
+    needs: [build, deploy]
+    if: needs.build.outputs.has_new_posts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: Ping search/RSS hubs & publish submission brief
+        env:
+          NEW_SLUGS: ${{ needs.build.outputs.new_slugs }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MASTODON_INSTANCE_URL: ${{ secrets.MASTODON_INSTANCE_URL }}
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+          DISTRIBUTION_WEBHOOK_URL: ${{ secrets.DISTRIBUTION_WEBHOOK_URL }}
+        run: npx tsx scripts/distribute-compendium.ts --slugs "$NEW_SLUGS"
