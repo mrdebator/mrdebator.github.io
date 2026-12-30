@@ -13,6 +13,7 @@ const STATIC_ROUTES = [
     "/service/",
     "/compendium/",
     "/labs/maple-tree-visualizer/",
+    "/labs/ics-ontology-research/",
 ]
 
 function escapeXml(str: string): string {

@@ -44,7 +44,19 @@ export default function Header() {
     const isActive = (path: string) => {
         if (!pathname) return false
         if (path === "/") return pathname === "/"
-        if (path === "/projects" && pathname.startsWith("/labs")) return true
+        if (
+            path === "/research" &&
+            pathname.startsWith("/labs/ics-ontology-research")
+        ) {
+            return true
+        }
+        if (
+            path === "/projects" &&
+            pathname.startsWith("/labs") &&
+            !pathname.startsWith("/labs/ics-ontology-research")
+        ) {
+            return true
+        }
         return pathname.startsWith(path)
     }
 

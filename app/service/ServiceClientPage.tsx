@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react"
 import NextImage from "next/image"
+import Link from "next/link"
 import {
     Award,
     Gavel,
@@ -125,7 +126,7 @@ const speakingItems: MediaFeatureItem[] = [
         subtitle: "Harvard National Collegiate Research Conference 2020",
         description: "Presented research on using RDF/OWL ontologies and SPARQL queries to map vulnerabilities, exploits, and business impact for Industrial Control Systems (ICS).",
         imageUrl: "/involvements/harvard.webp",
-        link: "https://mrdebator.notion.site/Securing-Industrial-Control-Systems-using-Ontologies-f7bd83a2fcd44a5d8c1103025366d3e5",
+        link: "/labs/ics-ontology-research/",
     },
 ]
 
@@ -256,29 +257,40 @@ const totalCount =
     honorsItems.length
 
 function MediaFeatureCard({ item }: { item: MediaFeatureItem }) {
+    const isInternalRoute =
+        item.link.startsWith("/") && !item.link.endsWith(".pdf")
+
+    const card = (
+        <Card className="bg-slate-900/50 border-slate-800 overflow-hidden h-full group transition-all hover:shadow-xl hover:-translate-y-1">
+            <div className="relative aspect-video overflow-hidden">
+                <NextImage
+                    src={item.imageUrl}
+                    alt={`Thumbnail for ${item.title}`}
+                    fill
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+            </div>
+            <CardHeader className="space-y-2">
+                <CardTitle className="text-xl">{item.title}</CardTitle>
+                <p className="text-sm font-medium text-foreground">
+                    {item.subtitle}
+                </p>
+                {item.description && (
+                    <p className="text-base text-muted-foreground leading-relaxed">
+                        {item.description}
+                    </p>
+                )}
+            </CardHeader>
+        </Card>
+    )
+
+    if (isInternalRoute) {
+        return <Link href={item.link}>{card}</Link>
+    }
+
     return (
         <a href={item.link} target="_blank" rel="noopener noreferrer">
-            <Card className="bg-slate-900/50 border-slate-800 overflow-hidden h-full group transition-all hover:shadow-xl hover:-translate-y-1">
-                <div className="relative aspect-video overflow-hidden">
-                    <NextImage
-                        src={item.imageUrl}
-                        alt={`Thumbnail for ${item.title}`}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                </div>
-                <CardHeader className="space-y-2">
-                    <CardTitle className="text-xl">{item.title}</CardTitle>
-                    <p className="text-sm font-medium text-foreground">
-                        {item.subtitle}
-                    </p>
-                    {item.description && (
-                        <p className="text-base text-muted-foreground leading-relaxed">
-                            {item.description}
-                        </p>
-                    )}
-                </CardHeader>
-            </Card>
+            {card}
         </a>
     )
 }

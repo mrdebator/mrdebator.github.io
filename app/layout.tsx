@@ -9,12 +9,14 @@ const inter = Inter({
     subsets: ["latin"],
     variable: "--font-sans",
     display: "swap",
+    fallback: ["system-ui", "sans-serif"],
 })
 
 const jetbrainsMono = JetBrains_Mono({
     subsets: ["latin"],
     variable: "--font-mono",
     display: "swap",
+    fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 })
 
 export const metadata: Metadata = {
