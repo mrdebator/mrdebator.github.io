@@ -199,17 +199,26 @@ export function getAllPostsMeta(): CompendiumPostMeta[] {
         const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 220));
 
         // Excerpt & Clean Content: strip markdown syntax cleanly according to approved precedence rules
-        let excerpt = "";
+        let excerpt =
+            typeof data.excerpt === "string" && data.excerpt.trim().length > 0
+                ? data.excerpt.trim()
+                : "";
         const cleanContent = cleanWikilinksToText(
             content
                 .replace(/^#+.*$/gm, "")
+                .replace(/^>\s*\[!.*$/gm, "")
+                .replace(/^>\s?/gm, "")
                 .replace(/!\[.*?\]\(.*?\)/g, "")
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                .replace(/[*_]/g, "")
                 .trim()
         );
-        const paragraphs = cleanContent.split(/\n\s*\n/).filter((p) => p.trim().length > 30);
-        if (paragraphs.length > 0) {
-            excerpt = paragraphs[0].replace(/\n/g, " ").slice(0, 200).trim();
-            if (paragraphs[0].length > 200) excerpt += "…";
+        if (!excerpt) {
+            const paragraphs = cleanContent.split(/\n\s*\n/).filter((p) => p.trim().length > 30);
+            if (paragraphs.length > 0) {
+                excerpt = paragraphs[0].replace(/\n/g, " ").slice(0, 200).trim();
+                if (paragraphs[0].length > 200) excerpt += "…";
+            }
         }
 
         const created = String(data.created || data.date || "1970-01-01");
@@ -749,7 +758,8 @@ export function rehypeFormatLinks() {
             if (
                 href.startsWith("http://") ||
                 href.startsWith("https://") ||
-                href.startsWith("mailto:")
+                href.startsWith("mailto:") ||
+                href.toLowerCase().endsWith(".pdf")
             ) {
                 node.properties.target = "_blank";
                 node.properties.rel = "noopener noreferrer";

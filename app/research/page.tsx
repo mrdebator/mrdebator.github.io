@@ -55,7 +55,7 @@ const authoredPublications = [
         date: "2022 · ISBN: 978-0-8389-4892-7",
         authors: ["Ansh Chandnani", "Denise E. Agosto"],
         description:
-            "As our world becomes increasingly automated, we must ask a critical question: how do we account for the human biases embedded in our algorithms? In this book chapter, Dr. Agosto and I explore how 'algorithmic literacy' is a fundamental aspect of modern media literacy. We break down how automated systems can absorb and amplify existing prejudices, leading to discriminatory outcomes and polarizing echo chambers. The piece serves as a call to action for readers to critically question the invisible forces shaping their digital world and to understand how this technology impacts the pursuit of social justice.",
+            "As our world becomes increasingly automated, we must ask a critical question: how do we account for the human biases embedded in our algorithms? In this book chapter, Dr. Agosto and I explore how 'algorithmic literacy' is a fundamental aspect of modern media literacy. We break down how automated systems can absorb and amplify existing prejudices, leading to discriminatory outcomes and polarizing echo chambers. The piece serves as a call to action for readers to critically question the invisible forces shaping their digital world and to understand how this technology impacts the pursuit of social justice. This collaboration began after Dr. Agosto adopted my freshman essay on [Surveillance Capitalism](/compendium/surveillance-capitalism/) as required reading for her INFO 215 syllabus.",
         link: "https://alastore.ala.org/ml4j",
         awards: [],
         imageUrl: "/publications/ala.webp",
